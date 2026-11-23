@@ -1,6 +1,7 @@
 import { UserService } from 'src/user/user.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import {
   Injectable,
   BadRequestException,
@@ -54,7 +55,7 @@ export class AuthService {
     console.log(user.rol); // Verifica que el rol esté correctamente asignado
 
     // Incluye el rol en el payload del JWT
-    const payload = { username: user.name, rol: user.rol }; // Cambiado a username
+    const payload = { sub: user.id, username: user.name, rol: user.rol }; // Cambiado a username
     const access_token = await this.jwtService.signAsync(payload);
 
     return {
@@ -62,6 +63,39 @@ export class AuthService {
       username: user.name, // Nombre de usuario en lugar de email
       rol: user.rol, // Incluye explícitamente el rol en la respuesta
     };
+  }
+
+  async changePassword(
+    userId: number | undefined,
+    { currentPassword, newPassword }: ChangePasswordDto,
+  ) {
+    if (!userId) {
+      throw new UnauthorizedException('Sesión inválida, volvé a iniciar sesión');
+    }
+    // No hay ValidationPipe global, por eso se valida acá
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+      throw new BadRequestException('Datos inválidos');
+    }
+    const nueva = newPassword.trim();
+    if (nueva.length < 6) {
+      throw new BadRequestException(
+        'La nueva contraseña debe tener al menos 6 caracteres',
+      );
+    }
+    const user = await this.userService.findByIdWithPassword(userId);
+    if (!user) {
+      throw new UnauthorizedException('Usuario no encontrado');
+    }
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
+      throw new BadRequestException('La contraseña actual es incorrecta');
+    }
+    if (currentPassword === nueva) {
+      throw new BadRequestException(
+        'La nueva contraseña debe ser distinta de la actual',
+      );
+    }
+    await this.userService.updatePassword(userId, await bcrypt.hash(nueva, 10));
+    return { message: 'Contraseña actualizada correctamente' };
   }
 
   async getUserByToken(token: string) {

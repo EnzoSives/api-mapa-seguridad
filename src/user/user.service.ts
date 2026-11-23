@@ -35,8 +35,19 @@ export class UserService {
   async findByUsernameWithPassword(name: string): Promise<User | undefined> {
     const user = await this.userRepository.findOne({
       where: { name },
-      select: ['name', 'password', 'rol'],
+      select: ['id', 'name', 'password', 'rol'],
     });
     return user ?? undefined;
+  }
+
+  findByIdWithPassword(id: number) {
+    return this.userRepository.findOne({
+      where: { id },
+      select: ['id', 'name', 'password', 'rol'],
+    });
+  }
+
+  async updatePassword(id: number, hashedPassword: string) {
+    await this.userRepository.update(id, { password: hashedPassword });
   }
 }

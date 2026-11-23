@@ -1,4 +1,5 @@
-import { Controller, Post, Body, Get, Request, UseGuards } from "@nestjs/common";
+import { Controller, Post, Patch, Body, Get, Request, UseGuards } from "@nestjs/common";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
@@ -16,6 +17,12 @@ export class AuthController{
     @Post('login')
     login(@Body() loginDto: LoginDto){
         return this.authService.login(loginDto)
+    }
+
+    @UseGuards(AuthGuard)
+    @Patch('change-password')
+    changePassword(@Request() req, @Body() dto: ChangePasswordDto) {
+        return this.authService.changePassword(req.user.sub, dto);
     }
 
     @UseGuards(AuthGuard)
