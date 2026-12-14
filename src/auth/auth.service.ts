@@ -32,27 +32,37 @@ export class AuthService {
       throw new BadRequestException('El rol es requerido');
     }
 
-    return await this.userService.create({
+    const creado = await this.userService.create({
       name,
       email,
       password: await bcrypt.hash(password, 10),
       rol,
     });
+    const { password: _hash, ...publico } = creado;
+    return publico;
+  }
+
+  /** Datos del usuario sin la contraseña */
+  async findPublicUser(id: number | undefined) {
+    const user = id ? await this.userService.findOneById(id) : null;
+    if (!user) {
+      throw new UnauthorizedException('Usuario no encontrado');
+    }
+    const { password: _hash, ...publico } = user;
+    return publico;
   }
   async login({ name, password }: LoginDto) {
     // Busca al usuario por username en lugar de email
     const user = await this.userService.findByUsernameWithPassword(name);
 
     if (!user) {
-      throw new UnauthorizedException('Nombre de usuario incorrecto');
+      throw new UnauthorizedException('Usuario o contraseña incorrectos');
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Contraseña incorrecta');
+      throw new UnauthorizedException('Usuario o contraseña incorrectos');
     }
-
-    console.log(user.rol); // Verifica que el rol esté correctamente asignado
 
     // Incluye el rol en el payload del JWT
     const payload = { sub: user.id, username: user.name, rol: user.rol }; // Cambiado a username

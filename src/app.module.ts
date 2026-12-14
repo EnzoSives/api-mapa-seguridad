@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
 import { APP_GUARD } from '@nestjs/core';
 import { RolesGuard } from './roles/roles.guard';
+import { AuthGuard } from './auth/auth.guard';
 import { MarcadorSegModule } from './seguridad/marcador-seg/marcador-seg.module';
 
 
@@ -36,9 +37,11 @@ if (faltantes.length) {
     
   ],
   controllers: [AppController],
-  providers: [AppService , {
-    provide: APP_GUARD,
-    useClass: RolesGuard,
-  },],
+  providers: [
+    AppService,
+    // El orden importa: primero se identifica al usuario, después su rol
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
 })
 export class AppModule {}

@@ -13,7 +13,7 @@ export class RegisterDto {
 
   @IsString()
   @MinLength(6)
-  @Transform(({ value }) => value.trim())
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   password: string;
 
   @IsOptional() // Opcional para permitir que el backend asigne un valor predeterminado

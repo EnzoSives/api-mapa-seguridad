@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsString, MinLength } from 'class-validator';
 
 export class LoginDto {
   @IsString()
@@ -7,7 +7,7 @@ export class LoginDto {
   name: string;
 
   @IsString()
-  @MinLength(6)
-  @Transform(({ value }) => value.trim())
+  @MinLength(1)
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   password: string;
 }
