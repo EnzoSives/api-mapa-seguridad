@@ -80,7 +80,19 @@ export class MarcadorSegService {
     });
   }
 
-  async update(id: number, dto: UpdateMarcadorSegDto) {
+  // Se borran los delitos y se vuelven a crear: todo en una transacción, para que
+  // un error no deje el registro sin delitos.
+  update(id: number, dto: UpdateMarcadorSegDto) {
+    return this.repository.manager.transaction((manager) =>
+      new MarcadorSegService(
+        manager.getRepository(MarcadorSeg),
+        manager.getRepository(Delito),
+        manager.getRepository(Delincuente),
+      ).actualizar(id, dto),
+    );
+  }
+
+  private async actualizar(id: number, dto: UpdateMarcadorSegDto) {
     // 1. Buscamos el marcador con sus relaciones
     const marcador = await this.repository.findOne({
       where: { id },
