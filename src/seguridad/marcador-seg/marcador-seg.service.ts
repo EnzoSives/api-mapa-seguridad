@@ -19,17 +19,21 @@ export class MarcadorSegService {
     private readonly delincuenteRepository: Repository<Delincuente>,
   ) {}
 
+  // Solo campos propios: un `id` o una relación recibidos del cliente harían que
+  // save() modifique registros existentes (y el alta no da permiso para editar).
+  private nuevoDelito({ articulo, inciso, tipoDelito }: any) {
+    return this.delitoRepository.create({ articulo, inciso, tipoDelito });
+  }
+
   async create(dto: CreateMarcadorSegDto) {
     // 1. Extraemos 'delincuentes' del DTO
-    const { delitos, delincuentes, ...marcadorData } = dto;
+    const { delitos, delincuentes, id: _id, ...marcadorData } = dto as CreateMarcadorSegDto & { id?: number };
 
     const marcadorSeg = this.repository.create(marcadorData);
 
     // 2. Manejo de Delitos
     if (delitos) {
-      marcadorSeg.delitos = delitos.map((delitoDto) =>
-        this.delitoRepository.create(delitoDto),
-      );
+      marcadorSeg.delitos = delitos.map((delitoDto) => this.nuevoDelito(delitoDto));
     }
 
     // 3. NUEVA LÓGICA CON CONSEJO PRO: Normalización
@@ -52,7 +56,7 @@ export class MarcadorSegService {
         } else {
           // C. Si no existe, creamos uno nuevo FORZANDO el nombre normalizado
           const nuevo = this.delincuenteRepository.create({
-            ...dDto,
+            dni: dDto.dni,
             nombre: nombreNormalizado, // Sobrescribimos con el limpio
           });
           listaDelincuentesReales.push(nuevo);
@@ -87,7 +91,7 @@ export class MarcadorSegService {
       throw new NotFoundException(`MarcadorSeg with ID ${id} not found`);
     }
 
-    const { delitos, delincuentes, ...marcadorData } = dto;
+    const { delitos, delincuentes, id: _id, ...marcadorData } = dto as UpdateMarcadorSegDto & { id?: number };
 
     // Actualiza propiedades simples
     this.repository.merge(marcador, marcadorData);
@@ -97,9 +101,7 @@ export class MarcadorSegService {
       if (marcador.delitos) {
         await this.delitoRepository.remove(marcador.delitos);
       }
-      marcador.delitos = delitos.map((delitoDto) =>
-        this.delitoRepository.create(delitoDto),
-      );
+      marcador.delitos = delitos.map((delitoDto) => this.nuevoDelito(delitoDto));
     }
 
     // 3. NUEVA LÓGICA CON CONSEJO PRO EN UPDATE
@@ -122,7 +124,7 @@ export class MarcadorSegService {
         } else {
           // C. No existe: creamos uno nuevo normalizado
           const nuevo = this.delincuenteRepository.create({
-            ...dDto,
+            dni: dDto.dni,
             nombre: nombreNormalizado,
           });
           listaDelincuentesActualizados.push(nuevo);
